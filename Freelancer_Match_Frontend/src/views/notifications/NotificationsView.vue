@@ -40,12 +40,12 @@
       </div>
 
       <div v-else class="notifications-list">
-        <div v-for="notification in filteredNotifications" :key="notification.id" class="notification-card" :class="{ 'unread': !notification.is_read }" @click="handleNotificationClick(notification)">
+        <div v-for="notification in filteredNotifications" :key="notification.id" class="notification-card" :class="{ 'unread': !notification.is_read }">
           <div class="notification-icon" :class="getIconClass(notification.notification_type)">
             <i :class="getIcon(notification.notification_type)"></i>
           </div>
 
-          <div class="notification-main">
+          <div class="notification-main" @click="openDetailsModal(notification)">
             <div class="notification-header">
               <h3 class="notification-title">{{ notification.title }}</h3>
               <span v-if="!notification.is_read" class="unread-badge">未讀</span>
@@ -65,6 +65,40 @@
         </div>
       </div>
 
+      <!-- Notification Details Modal -->
+      <div v-if="selectedNotification" class="modal-overlay" @click="closeDetailsModal">
+        <div class="modal-content" @click.stop>
+          <div class="modal-header">
+            <h3>{{ selectedNotification.title }}</h3>
+            <button @click="closeDetailsModal" class="close-btn">×</button>
+          </div>
+          <div class="modal-body">
+            <div class="detail-item">
+              <span class="detail-label">類型:</span>
+              <span class="detail-value">{{ getTypeLabel(selectedNotification.notification_type) }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">內容:</span>
+              <p class="detail-content">{{ selectedNotification.content }}</p>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">時間:</span>
+              <span class="detail-value">{{ formatDateTime(selectedNotification.created_at) }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">狀態:</span>
+              <span class="detail-value">{{ selectedNotification.is_read ? '已讀' : '未讀' }}</span>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button v-if="selectedNotification.link_url" @click="navigateAndClose" class="btn-navigate">
+              前往相關頁面
+            </button>
+            <button @click="closeDetailsModal" class="btn-close">關閉</button>
+          </div>
+        </div>
+      </div>
+
       <div v-if="filteredNotifications.length < total" class="load-more">
         <button @click="loadMore" class="btn-load-more" :disabled="loading">
           加載更多
@@ -80,7 +114,8 @@ import { useRouter } from 'vue-router';
 import {
   getNotifications,
   markAllNotificationsRead,
-  deleteNotification,
+  //deleteNotification,
+  deleteNotification as deleteNotificationApi,
   markNotificationRead
 } from '@/api/message';
 
@@ -94,6 +129,7 @@ const skip = ref(0);
 const limit = ref(20);
 const selectedType = ref('');
 const showUnreadOnly = ref(false);
+const selectedNotification = ref(null);
 
 const filteredNotifications = computed(() => {
   let result = notifications.value;
@@ -155,7 +191,7 @@ const markAllAsRead = async () => {
 
 const deleteNotification = async (notificationId) => {
   try {
-    await deleteNotification(notificationId);
+    await deleteNotificationApi(notificationId);
     const index = notifications.value.findIndex(n => n.id === notificationId);
     if (index > -1) {
       notifications.value.splice(index, 1);
@@ -180,6 +216,42 @@ const handleNotificationClick = async (notification) => {
   } catch (error) {
     console.error('Error handling notification click:', error);
   }
+};
+
+const openDetailsModal = async (notification) => {
+  try {
+    if (!notification.is_read) {
+      await markNotificationRead(notification.id);
+      notification.is_read = true;
+      unreadCount.value--;
+    }
+    selectedNotification.value = notification;
+  } catch (error) {
+    console.error('Error marking as read:', error);
+  }
+};
+
+const closeDetailsModal = () => {
+  selectedNotification.value = null;
+};
+
+const navigateAndClose = () => {
+  if (selectedNotification.value?.link_url) {
+    router.push(selectedNotification.value.link_url);
+    closeDetailsModal();
+  }
+};
+
+const formatDateTime = (timestamp) => {
+  const date = new Date(timestamp);
+  return date.toLocaleString('zh-TW', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit'
+  });
 };
 
 const formatTime = (timestamp) => {
@@ -488,6 +560,132 @@ const getTypeLabel = (type) => {
 
 .btn-delete:hover {
   color: #dc3545;
+}
+
+/* Modal Styles */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.modal-content {
+  background: white;
+  border-radius: 0.5rem;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+  max-width: 500px;
+  width: 95%;
+  max-height: 80vh;
+  overflow-y: auto;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1.5rem;
+  border-bottom: 1px solid #eee;
+  background: #fafafa;
+}
+
+.modal-header h3 {
+  margin: 0;
+  font-size: 1.2rem;
+  color: #333;
+}
+
+.close-btn {
+  background: none;
+  border: none;
+  font-size: 1.5rem;
+  cursor: pointer;
+  color: #999;
+  padding: 0;
+}
+
+.close-btn:hover {
+  color: #333;
+}
+
+.modal-body {
+  padding: 1.5rem;
+}
+
+.detail-item {
+  margin-bottom: 1.2rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.detail-item:last-child {
+  margin-bottom: 0;
+  border-bottom: none;
+}
+
+.detail-label {
+  display: block;
+  font-weight: 600;
+  color: #666;
+  font-size: 0.9rem;
+  margin-bottom: 0.5rem;
+}
+
+.detail-value {
+  display: block;
+  color: #333;
+  font-size: 0.95rem;
+}
+
+.detail-content {
+  color: #333;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin: 0;
+}
+
+.modal-footer {
+  display: flex;
+  gap: 0.75rem;
+  padding: 1rem 1.5rem;
+  border-top: 1px solid #eee;
+  background: #fafafa;
+}
+
+.btn-navigate,
+.btn-close {
+  flex: 1;
+  padding: 0.75rem 1rem;
+  border: none;
+  border-radius: 0.25rem;
+  cursor: pointer;
+  font-weight: 600;
+  transition: all 0.3s ease;
+}
+
+.btn-navigate {
+  background: #007bff;
+  color: white;
+}
+
+.btn-navigate:hover {
+  background: #0056b3;
+}
+
+.btn-close {
+  background: #e9ecef;
+  color: #333;
+}
+
+.btn-close:hover {
+  background: #dee2e6;
 }
 
 .load-more {

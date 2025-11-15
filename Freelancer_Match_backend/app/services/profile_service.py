@@ -26,7 +26,9 @@ class ProfileService:
             return result.scalars().first()
         else:
             result = await self.db.execute(
-                select(EmployerProfile).where(EmployerProfile.user_id == user.user_id)
+                select(EmployerProfile)
+                .where(EmployerProfile.user_id == user.user_id)
+                .options(selectinload(EmployerProfile.user))
             )
             return result.scalars().first()
     

@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import { login as apiLogin, register as apiRegister } from '@/api/auth'
+import { login as apiLogin, register as apiRegister, getCurrentUser } from '@/api/auth'
+import { getProfile } from '@/api/profile'
 
 export const useAuthStore = defineStore('auth', () => {
   const token = ref(localStorage.getItem('access_token') || null)
@@ -8,17 +9,33 @@ export const useAuthStore = defineStore('auth', () => {
 
   const isAuthenticated = computed(() => !!token.value)
   const userRole = computed(() => user.value?.role || null)
+  const userId = computed(() => user.value?.user_id || null)
+
+  const fetchUser = async () => {
+    if (token.value) {
+      try {
+        const profile = await getProfile()
+        // getCurrentUser returns the basic user object (contains role, user_id, email)
+        const currentUser = await getCurrentUser()
+        // Merge user and profile into a single object stored in the auth store
+        user.value = { ...currentUser, profile }
+        localStorage.setItem('user_data', JSON.stringify(user.value))
+      } catch (error) {
+        console.error('Failed to fetch user profile:', error)
+        logout() // Logout if profile fetch fails
+      }
+    }
+  }
 
   const login = async (email, password) => {
     try {
       const response = await apiLogin(email, password)
-      const accessToken = response.data.access_token
+      const accessToken = response.access_token
       token.value = accessToken
       localStorage.setItem('access_token', accessToken)
       
-      // 簡化：直接儲存用戶 email，實際應該從後端取得完整用戶資料
-      user.value = { email }
-      localStorage.setItem('user_data', JSON.stringify(user.value))
+      // After getting token, fetch user profile
+      await fetchUser()
       
       return true
     } catch (error) {
@@ -44,13 +61,20 @@ export const useAuthStore = defineStore('auth', () => {
     localStorage.removeItem('user_data')
   }
 
+  // Fetch user on initial store load if token exists
+  if (token.value && !user.value) {
+    fetchUser()
+  }
+
   return {
     token,
     user,
     isAuthenticated,
     userRole,
+    userId,
     login,
     register,
-    logout
+    logout,
+    fetchUser
   }
 })

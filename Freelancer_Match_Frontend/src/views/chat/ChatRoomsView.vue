@@ -61,9 +61,11 @@ onMounted(async () => {
   try {
     loading.value = true;
     const response = await getMyChatRooms(0, 50);
-    chatRooms.value = response.data;
+    console.log('Chat rooms loaded:', response);
+    chatRooms.value = response.data || response;
   } catch (error) {
     console.error('Error loading chat rooms:', error);
+    alert('加載對話列表失敗: ' + (error.response?.data?.detail || error.message));
   } finally {
     loading.value = false;
   }

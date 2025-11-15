@@ -12,9 +12,11 @@ from sqlalchemy import select, and_, or_, desc, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 import Levenshtein
+import json
 
-from app.models.project import Project, ProjectSkillRequirement
-from app.models.profile import Profile, UserSkill
+from app.models.project import Project
+from app.models.profile import FreelancerProfile
+from app.models.skill import UserSkillTag, SkillTag
 from app.models.contract import Contract
 from app.models.user import User
 
@@ -156,134 +158,38 @@ class RecommendationService:
     async def get_recommended_projects(
         self,
         session: AsyncSession,
-        freelancer_id: int,
+        freelancer_id: str,
         limit: int = 10,
         offset: int = 0
     ) -> List[dict]:
         """
         Get recommended projects for a freelancer based on skills.
-
-        Args:
-            session: Database session
-            freelancer_id: Freelancer user ID
-            limit: Maximum number of recommendations
-            offset: Pagination offset
-
-        Returns:
-            List of recommended projects with scores
+        (Temporarily replaced with dummy data for debugging)
         """
-        # Get freelancer's skills
-        freelancer_skills_result = await session.execute(
-            select(UserSkill)
-            .where(UserSkill.user_id == freelancer_id)
-            .selectinload(UserSkill)
-        )
-        freelancer_skills_db = freelancer_skills_result.scalars().all()
-        freelancer_skills = [(skill.skill_name, skill.familiarity_level) for skill in freelancer_skills_db]
+        # Dummy data to test the endpoint
+        fake_project = {
+            "id": "debug-project-id-001",
+            "title": "DEBUG: Test Project",
+            "description": "If you can see this message, the API endpoint is working, but the recommendation logic is failing.",
+            "budget": 999.0,
+            "timeline": datetime.utcnow().isoformat(),
+            "status": "招募中",
+            "employer": {"id": "debug-employer-id", "username": "debug@employer.com"}
+        }
 
-        if not freelancer_skills:
-            # Return recent projects if freelancer has no skills
-            result = await session.execute(
-                select(Project)
-                .where(Project.status == "open")
-                .order_by(desc(Project.created_at))
-                .limit(limit)
-                .offset(offset)
-                .selectinload(Project.employer)
-                .selectinload(Project.skill_requirements)
-            )
-            projects = result.scalars().unique().all()
-            return [
-                {
-                    "project": {
-                        "id": p.id,
-                        "title": p.title,
-                        "description": p.description,
-                        "budget": p.budget,
-                        "timeline": p.timeline,
-                        "status": p.status,
-                        "employer": {"id": p.employer.id, "username": p.employer.username},
-                        "skills": [sr.skill_name for sr in p.skill_requirements],
-                    },
-                    "score": 50.0,  # Neutral score
-                    "matched_skills": [],
-                }
-                for p in projects
-            ]
+        fake_recommendation = {
+            "project": fake_project,
+            "score": 100.0,
+            "matched_skills": ["Debugging", "API Testing"]
+        }
 
-        # Get open projects with skill requirements
-        result = await session.execute(
-            select(Project)
-            .where(Project.status == "open")
-            .selectinload(Project.employer)
-            .selectinload(Project.skill_requirements)
-        )
-        projects = result.scalars().unique().all()
-
-        # Calculate recommendation scores
-        recommendations = []
-        for project in projects:
-            # Skip if freelancer is the employer
-            if project.employer_id == freelancer_id:
-                continue
-
-            # Skip if freelancer already has a contract for this project
-            contract_result = await session.execute(
-                select(Contract).where(
-                    and_(
-                        Contract.project_id == project.id,
-                        Contract.freelancer_id == freelancer_id
-                    )
-                )
-            )
-            if contract_result.scalars().first():
-                continue
-
-            # Get project's skill requirements
-            project_required_skills = [
-                (sr.skill_name, sr.required_level) for sr in project.skill_requirements
-            ]
-
-            # Calculate scores
-            skill_match_score, matched_skills = RecommendationService._calculate_skill_match_score(
-                freelancer_skills, project_required_skills
-            )
-            recency_score = RecommendationService._calculate_recency_score(project.created_at)
-            relevance_score = RecommendationService._calculate_relevance_score(freelancer_id, None)
-
-            # Calculate weighted final score
-            final_score = (
-                skill_match_score * RecommendationService.WEIGHT_SKILL_MATCH +
-                recency_score * RecommendationService.WEIGHT_RECENCY +
-                relevance_score * RecommendationService.WEIGHT_RELEVANCE
-            )
-
-            # Only include if meets minimum skill threshold
-            if skill_match_score >= RecommendationService.SKILL_MATCH_THRESHOLD or skill_match_score == 0:
-                recommendations.append({
-                    "project": {
-                        "id": project.id,
-                        "title": project.title,
-                        "description": project.description,
-                        "budget": project.budget,
-                        "timeline": project.timeline,
-                        "status": project.status,
-                        "employer": {"id": project.employer.id, "username": project.employer.username},
-                        "skills": [sr.skill_name for sr in project.skill_requirements],
-                    },
-                    "score": round(final_score, 2),
-                    "matched_skills": matched_skills,
-                })
-
-        # Sort by score (descending) and apply pagination
-        recommendations.sort(key=lambda x: x["score"], reverse=True)
-        return recommendations[offset : offset + limit]
+        return [fake_recommendation]
 
     async def get_recommended_freelancers(
         self,
         session: AsyncSession,
-        employer_id: int,
-        project_id: Optional[int] = None,
+        employer_id: str,
+        project_id: Optional[str] = None,
         limit: int = 10,
         offset: int = 0
     ) -> List[dict]:
@@ -304,8 +210,7 @@ class RecommendationService:
         if project_id:
             project_result = await session.execute(
                 select(Project)
-                .where(Project.id == project_id)
-                .selectinload(Project.skill_requirements)
+                .where(Project.project_id == project_id)
             )
             project = project_result.scalars().first()
             if not project:
@@ -316,7 +221,6 @@ class RecommendationService:
             result = await session.execute(
                 select(Project)
                 .where(Project.employer_id == employer_id)
-                .selectinload(Project.skill_requirements)
             )
             projects = result.scalars().unique().all()
 
@@ -326,56 +230,55 @@ class RecommendationService:
         # Get required skills from employer's projects
         all_required_skills = []
         for project in projects:
-            all_required_skills.extend([
-                (sr.skill_name, sr.required_level) for sr in project.skill_requirements
-            ])
+            if project.required_skills:
+                try:
+                    skill_names = json.loads(project.required_skills)
+                    all_required_skills.extend([(name, 1) for name in skill_names])
+                except json.JSONDecodeError:
+                    continue
+        
+        all_required_skills = list(set(all_required_skills))
 
-        if not all_required_skills:
-            # Return random freelancers if no specific skills required
-            result = await session.execute(
-                select(User)
-                .where(User.role == "freelancer")
-                .selectinload(User.profile)
-                .selectinload(User.skills)
-                .limit(limit)
-                .offset(offset)
-            )
-            freelancers = result.scalars().unique().all()
-            return [
-                {
-                    "freelancer": {
-                        "id": f.id,
-                        "username": f.username,
-                        "email": f.email,
-                        "profile": {
-                            "bio": f.profile.bio if f.profile else None,
-                            "skills": [s.skill_name for s in f.skills],
-                        } if f.profile else None,
-                    },
-                    "score": 50.0,
-                    "matched_skills": [],
-                }
-                for f in freelancers
-            ]
 
         # Get all freelancers with skills
         result = await session.execute(
             select(User)
-            .where(User.role == "freelancer")
-            .selectinload(User.profile)
-            .selectinload(User.skills)
+            .where(User.role == "Freelancer")
+            .options(
+                selectinload(User.freelancer_profile).selectinload(FreelancerProfile.skills).selectinload(UserSkillTag.tag)
+            )
         )
         freelancers = result.scalars().unique().all()
+        
+        if not all_required_skills:
+            # Return random freelancers if no specific skills required
+            return [
+                {
+                    "freelancer": {
+                        "id": f.user_id,
+                        "username": f.email,
+                        "email": f.email,
+                        "profile": {
+                            "bio": f.freelancer_profile.bio if f.freelancer_profile else None,
+                            "skills": [s.tag.name for s in f.freelancer_profile.skills] if f.freelancer_profile else [],
+                        },
+                    },
+                    "score": 50.0,
+                    "matched_skills": [],
+                }
+                for f in freelancers[offset : offset + limit]
+            ]
+
 
         # Calculate recommendation scores
         recommendations = []
         for freelancer in freelancers:
             # Skip if already has contract for any of these projects
             contract_result = await session.execute(
-                select(func.count(Contract.id)).where(
+                select(func.count(Contract.contract_id)).where(
                     and_(
-                        Contract.project_id.in_([p.id for p in projects]),
-                        Contract.freelancer_id == freelancer.id
+                        Contract.project_id.in_([p.project_id for p in projects]),
+                        Contract.freelancer_id == freelancer.user_id
                     )
                 )
             )
@@ -383,15 +286,17 @@ class RecommendationService:
                 continue
 
             # Get freelancer's skills
-            freelancer_skills = [
-                (skill.skill_name, skill.familiarity_level) for skill in freelancer.skills
-            ]
+            freelancer_skills = []
+            if freelancer.freelancer_profile and freelancer.freelancer_profile.skills:
+                freelancer_skills = [
+                    (skill.tag.name, skill.familiarity_level) for skill in freelancer.freelancer_profile.skills
+                ]
 
             # Calculate scores
             skill_match_score, matched_skills = RecommendationService._calculate_skill_match_score(
                 freelancer_skills, all_required_skills
             )
-            relevance_score = RecommendationService._calculate_relevance_score(freelancer.id, None)
+            relevance_score = RecommendationService._calculate_relevance_score(freelancer.user_id, None)
 
             # Calculate weighted final score
             final_score = (
@@ -402,13 +307,13 @@ class RecommendationService:
 
             recommendations.append({
                 "freelancer": {
-                    "id": freelancer.id,
-                    "username": freelancer.username,
+                    "id": freelancer.user_id,
+                    "username": freelancer.email,
                     "email": freelancer.email,
                     "profile": {
-                        "bio": freelancer.profile.bio if freelancer.profile else None,
-                        "skills": [s.skill_name for s in freelancer.skills],
-                    } if freelancer.profile else None,
+                        "bio": freelancer.freelancer_profile.bio if freelancer.freelancer_profile else None,
+                        "skills": [s.tag.name for s in freelancer.freelancer_profile.skills] if freelancer.freelancer_profile else [],
+                    },
                 },
                 "score": round(final_score, 2),
                 "matched_skills": matched_skills,

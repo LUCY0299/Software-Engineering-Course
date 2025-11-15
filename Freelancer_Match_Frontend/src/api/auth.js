@@ -9,7 +9,7 @@ export const login = (email, password) => {
     headers: {
       'Content-Type': 'multipart/form-data'
     }
-  })
+  }).then(r => r.data)
 }
 
 export const register = (email, password, role) => {
@@ -17,5 +17,9 @@ export const register = (email, password, role) => {
     email,
     password,
     role
-  })
+  }).then(r => r.data)
+}
+
+export const getCurrentUser = () => {
+  return http.get('/auth/me').then(r => r.data)
 }

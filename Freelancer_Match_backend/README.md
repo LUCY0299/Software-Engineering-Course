@@ -31,3 +31,33 @@ uvicorn app.main:app --reload
 ```bash
 pytest tests/
 ```
+
+每個用戶現在都有：
+
+Alice.dev@example.com: 3 個合約
+Bob.design@example.com: 3 個合約
+Charlie.mobile@example.com: 3 個合約
+所有雇主: 3 個合約
+所有自由工作者: 3 個合約
+🧪 測試步驟
+登入: 使用以下帳戶
+
+或任意 Freelancer/Employer 帳號
+
+查看我的合約: 現在應該顯示 3 個合約清單 ✓
+
+點擊合約: 應該顯示合約詳情和狀態篩選
+
+📝 測試帳號
+自由工作者:
+
+alice.dev@example.com
+bob.design@example.com
+charlie.mobile@example.com
+
+雇主:
+
+startup1@company.com
+startup2@company.com
+techcorp@company.com
+密碼: password123

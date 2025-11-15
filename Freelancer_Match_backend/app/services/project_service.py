@@ -67,7 +67,9 @@ class ProjectService:
     async def get_project(self, project_id: str) -> Project:
         """取得特定專案詳情"""
         result = await self.db.execute(
-            select(Project).where(Project.project_id == project_id)
+            select(Project)
+            .where(Project.project_id == project_id)
+            .options(selectinload(Project.proposals))
         )
         project = result.scalars().first()
         
@@ -96,7 +98,7 @@ class ProjectService:
         
         query = select(Project).where(
             Project.status == ProjectStatus.recruiting
-        )
+        ).options(selectinload(Project.proposals))
         
         if status_filter:
             query = query.where(Project.status == status_filter)

@@ -67,6 +67,7 @@ import { useRouter, useRoute } from 'vue-router';
 import { useAuthStore } from '@/store/auth';
 import { socketService } from '@/services/socketService';
 import { getMessages, getOrCreateProjectChatRoom, getOrCreateContractChatRoom } from '@/api/message';
+import { API_BASE_URL } from '@/config/env'
 
 const router = useRouter();
 const route = useRoute();
@@ -98,10 +99,11 @@ onMounted(async () => {
 
     // Load message history
     const messagesResponse = await getMessages(roomId.value, 0, 50);
-    messages.value = messagesResponse.data;
+    console.log('Messages loaded:', messagesResponse);
+    messages.value = messagesResponse.data || messagesResponse;
 
-    // Connect to WebSocket
-    const serverUrl = process.env.VUE_APP_API_URL || window.location.origin;
+    // Connect to WebSocket (use API_BASE_URL so WS points to backend)
+    const serverUrl = API_BASE_URL || window.location.origin;
     await socketService.connect(roomId.value, currentUserId.value, serverUrl);
 
     // Setup message handler
@@ -150,6 +152,7 @@ onMounted(async () => {
     scrollToBottom();
   } catch (error) {
     console.error('Error loading chat room:', error);
+    alert('加載聊天室失敗: ' + (error.response?.data?.detail || error.message));
   }
 });
 

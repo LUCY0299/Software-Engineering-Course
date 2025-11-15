@@ -3,6 +3,7 @@ Message and ChatRoom models for real-time communication
 """
 
 from sqlalchemy import Column, String, Text, DateTime, ForeignKey, Integer, Enum as SQLEnum, Boolean
+from sqlalchemy.dialects.mysql import CHAR
 from sqlalchemy.orm import relationship
 from datetime import datetime
 import uuid
@@ -22,9 +23,9 @@ class ChatRoom(Base):
     """Chat room model"""
     __tablename__ = "chat_rooms"
 
-    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
-    project_id = Column(String(36), ForeignKey("projects.id", ondelete="CASCADE"), nullable=True)
-    contract_id = Column(String(36), ForeignKey("contracts.id", ondelete="CASCADE"), nullable=True)
+    id = Column(CHAR(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id = Column(CHAR(36), ForeignKey("projects.project_id", ondelete="CASCADE"), nullable=True)
+    contract_id = Column(CHAR(36), ForeignKey("contracts.contract_id", ondelete="CASCADE"), nullable=True)
     name = Column(String(255), nullable=False)
     description = Column(Text, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
@@ -44,9 +45,9 @@ class ChatRoomParticipant(Base):
     """Chat room participants association"""
     __tablename__ = "chat_room_participants"
 
-    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
-    chat_room_id = Column(String(36), ForeignKey("chat_rooms.id", ondelete="CASCADE"), nullable=False)
-    user_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    id = Column(CHAR(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    chat_room_id = Column(CHAR(36), ForeignKey("chat_rooms.id", ondelete="CASCADE"), nullable=False)
+    user_id = Column(CHAR(36), ForeignKey("users.user_id", ondelete="CASCADE"), nullable=False)
     joined_at = Column(DateTime, default=datetime.utcnow)
     last_read_at = Column(DateTime, default=datetime.utcnow)
 
@@ -61,9 +62,9 @@ class Message(Base):
     """Message model for storing chat messages"""
     __tablename__ = "messages"
 
-    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
-    chat_room_id = Column(String(36), ForeignKey("chat_rooms.id", ondelete="CASCADE"), nullable=False)
-    sender_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    id = Column(CHAR(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    chat_room_id = Column(CHAR(36), ForeignKey("chat_rooms.id", ondelete="CASCADE"), nullable=False)
+    sender_id = Column(CHAR(36), ForeignKey("users.user_id", ondelete="CASCADE"), nullable=False)
     content = Column(Text, nullable=False)
     message_type = Column(SQLEnum(MessageType), default=MessageType.TEXT)
     file_url = Column(String(500), nullable=True)
@@ -81,8 +82,8 @@ class Notification(Base):
     """Notification model for system events"""
     __tablename__ = "notifications"
 
-    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
-    user_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    id = Column(CHAR(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    user_id = Column(CHAR(36), ForeignKey("users.user_id", ondelete="CASCADE"), nullable=False)
     title = Column(String(255), nullable=False)
     content = Column(Text, nullable=False)
     notification_type = Column(String(50), nullable=False)  # new_message, proposal_accepted, etc.

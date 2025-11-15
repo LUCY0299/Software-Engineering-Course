@@ -1,5 +1,6 @@
 from pydantic import BaseModel
 from typing import Optional, List
+from .user_schema import UserOut
 
 class SkillTagOut(BaseModel):
     tag_id: str
@@ -38,6 +39,7 @@ class FreelancerProfileOut(BaseModel):
     phone: Optional[str] = None
     avatar_url: Optional[str] = None
     skills: List[UserSkillTagOut] = []
+    user: UserOut
     
     class Config:
         from_attributes = True
@@ -61,6 +63,7 @@ class EmployerProfileOut(BaseModel):
     company_description: Optional[str] = None
     phone: Optional[str] = None
     avatar_url: Optional[str] = None
+    user: UserOut
     
     class Config:
         from_attributes = True

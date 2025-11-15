@@ -63,7 +63,9 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
-import { useAuthStore } from '@/store/auth';
+//import { useAuthStore } from '@/store/auth';
+import { useAuthStore } from '@/store/authStore';
+
 import {
   getNotifications,
   markAllNotificationsRead,

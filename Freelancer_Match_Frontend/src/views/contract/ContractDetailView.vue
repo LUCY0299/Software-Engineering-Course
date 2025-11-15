@@ -117,7 +117,7 @@
           </div>
 
           <div class="form-actions">
-            <button @click="submitDeliverable" class="btn-submit">Submit Deliverable</button>
+            <button @click="handleSubmitDeliverable" class="btn-submit">Submit Deliverable</button>
             <button @click="showDeliverableForm = false" class="btn-cancel">Cancel</button>
           </div>
         </div>
@@ -307,7 +307,10 @@ const formatDate = (dateString) => {
 }
 
 const normalizeStatus = (status) => {
-  return status.toLowerCase().replace(/\s+/g, '-')
+  if (!status) return ''
+  // Handle case where status might be an object (Enum) or non-string
+  const statusStr = typeof status === 'string' ? status : String(status)
+  return statusStr.toLowerCase().replace(/\s+/g, '-')
 }
 
 const openStatusModal = () => {
@@ -361,7 +364,7 @@ const submitEdit = async () => {
   }
 }
 
-const submitDeliverable = async () => {
+const handleSubmitDeliverable = async () => {
   try {
     await submitDeliverable({
       contract_id: contract.value.contract_id,

@@ -12,6 +12,8 @@ from app.schemas.contract_schema import (
 from fastapi import HTTPException, status
 from typing import List, Optional
 from datetime import datetime
+import logging
+
 
 class ContractService:
     def __init__(self, db: AsyncSession):
@@ -86,6 +88,9 @@ class ContractService:
     
     async def get_my_contracts(self, user: User, skip: int = 0, limit: int = 20) -> List[Contract]:
         """取得當前用戶的所有合約（僱主或自由工作者）"""
+        logging.basicConfig(level=logging.INFO)
+        logging.info(f"--- ContractService: get_my_contracts for user_id: {user.user_id} ---")
+
         query = select(Contract).where(
             (Contract.employer_id == user.user_id) | (Contract.freelancer_id == user.user_id)
         )
@@ -95,7 +100,11 @@ class ContractService:
             .limit(limit)
             .order_by(Contract.created_at.desc())
         )
-        return result.scalars().all()
+        contracts = result.scalars().all()
+        
+        logging.info(f"--- Found {len(contracts)} contracts for user_id: {user.user_id} ---")
+        
+        return contracts
     
     async def get_contract(self, user: User, contract_id: str) -> Contract:
         """取得特定合約詳情"""

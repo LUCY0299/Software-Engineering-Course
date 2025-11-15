@@ -13,7 +13,7 @@ pnpm install
 ## 開發
 
 ```bash
-npm run dev
+pnpm dev
 ```
 
 應用程式會在 `http://localhost:5173` 打開

@@ -10,26 +10,23 @@
           <li v-if="!authStore.isAuthenticated">
             <router-link to="/register">Register</router-link>
           </li>
-          <li v-if="authStore.isAuthenticated && authStore.userRole === 'Freelancer'">
+          <li v-if="authStore.isAuthenticated && authStore.userRole?.toLowerCase() === 'freelancer'">
             <router-link to="/projects">Browse Projects</router-link>
           </li>
-          <li v-if="authStore.isAuthenticated && authStore.userRole === 'Freelancer'">
+          <li v-if="authStore.isAuthenticated && authStore.userRole?.toLowerCase() === 'freelancer'">
             <router-link to="/recommendations/jobs">Job Recommendations</router-link>
           </li>
-          <li v-if="authStore.isAuthenticated && authStore.userRole === 'Employer'">
+          <li v-if="authStore.isAuthenticated && authStore.userRole?.toLowerCase() === 'employer'">
             <router-link to="/my-projects">My Projects</router-link>
           </li>
-          <li v-if="authStore.isAuthenticated && authStore.userRole === 'Employer'">
+          <li v-if="authStore.isAuthenticated && authStore.userRole?.toLowerCase() === 'employer'">
             <router-link to="/recommendations/freelancers">Freelancer Recommendations</router-link>
           </li>
-          <li v-if="authStore.isAuthenticated && authStore.userRole === 'Employer'">
+          <li v-if="authStore.isAuthenticated && authStore.userRole?.toLowerCase() === 'employer'">
             <router-link to="/projects/create" class="btn-create-nav">+ Create Project</router-link>
           </li>
           <li v-if="authStore.isAuthenticated">
             <router-link to="/my-contracts">Contracts</router-link>
-          </li>
-          <li v-if="authStore.isAuthenticated">
-            <router-link to="/messages/rooms">Messages</router-link>
           </li>
           <li v-if="authStore.isAuthenticated">
             <router-link to="/messages/rooms">Messages</router-link>

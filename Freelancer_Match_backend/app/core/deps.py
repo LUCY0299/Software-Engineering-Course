@@ -1,6 +1,6 @@
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPBearer
-from fastapi.security import HTTPAuthCredentials
+from fastapi.security import HTTPAuthorizationCredentials
 from app.core.security import decode_token
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
@@ -10,7 +10,7 @@ from app.models.user import User
 security = HTTPBearer()
 
 async def get_current_user(
-    credentials: HTTPAuthCredentials = Depends(security),
+    credentials: HTTPAuthorizationCredentials = Depends(security),
     db: AsyncSession = Depends(get_db)
 ) -> User:
     """取得當前登入的用戶"""

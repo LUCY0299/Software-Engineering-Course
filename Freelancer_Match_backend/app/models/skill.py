@@ -19,6 +19,11 @@ class SkillTag(Base):
         back_populates="tag",
         cascade="all, delete-orphan"
     )
+    projects = relationship(
+        "ProjectSkillTag",
+        back_populates="tag",
+        cascade="all, delete-orphan"
+    )
 
 class UserSkillTag(Base):
     __tablename__ = "user_skill_tags"

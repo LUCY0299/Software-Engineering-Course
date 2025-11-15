@@ -32,7 +32,7 @@ export const getRecommendedJobs = (params = {}) => {
       limit,
       offset
     }
-  })
+  }).then(r => r.data)
 }
 
 /**
@@ -52,7 +52,7 @@ export const getRecommendedFreelancers = (params = {}) => {
       limit,
       offset
     }
-  })
+  }).then(r => r.data)
 }
 
 /**
@@ -61,7 +61,7 @@ export const getRecommendedFreelancers = (params = {}) => {
  * @returns {Promise} 項目列表
  */
 export const getMyProjects = () => {
-  return api.get('/projects/my')
+  return api.get('/projects/my').then(r => r.data)
 }
 
 export default api

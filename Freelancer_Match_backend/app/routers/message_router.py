@@ -34,7 +34,7 @@ async def create_chat_room(
     db: AsyncSession = Depends(get_db)
 ):
     """Create a new chat room"""
-    chat_room = await ChatRoomService.create_chat_room(db, current_user.id, room_data)
+    chat_room = await ChatRoomService.create_chat_room(db, current_user.user_id, room_data)
     return ChatRoomOut(
         id=chat_room.id,
         project_id=chat_room.project_id,
@@ -56,7 +56,7 @@ async def get_my_chat_rooms(
 ):
     """Get all chat rooms for current user"""
     chat_rooms = await ChatRoomService.get_user_chat_rooms(
-        db, current_user.id, skip, limit
+        db, current_user.user_id, skip, limit
     )
     return [
         ChatRoomOut(
@@ -81,7 +81,7 @@ async def get_or_create_project_chat_room(
 ):
     """Get or create chat room for a project"""
     chat_room = await ChatRoomService.get_or_create_project_chat_room(
-        db, project_id, current_user.id
+        db, project_id, current_user.user_id
     )
     return ChatRoomOut(
         id=chat_room.id,
@@ -103,7 +103,7 @@ async def get_or_create_contract_chat_room(
 ):
     """Get or create chat room for a contract"""
     chat_room = await ChatRoomService.get_or_create_contract_chat_room(
-        db, contract_id, current_user.id
+        db, contract_id, current_user.user_id
     )
     return ChatRoomOut(
         id=chat_room.id,
@@ -129,7 +129,7 @@ async def get_messages(
 ):
     """Get message history for a chat room"""
     # Verify user has access to this room
-    chat_room = await ChatRoomService.get_chat_room(db, room_id, current_user.id)
+    chat_room = await ChatRoomService.get_chat_room(db, room_id, current_user.user_id)
     if not chat_room:
         raise HTTPException(status_code=403, detail="Access denied to this chat room")
 
@@ -164,7 +164,7 @@ async def websocket_endpoint(
     try:
         # Verify user exists
         from sqlalchemy import select
-        result = await db.execute(select(User).where(User.id == user_id))
+        result = await db.execute(select(User).where(User.user_id == user_id))
         user = result.scalars().first()
         if not user:
             await websocket.close(code=4000, reason="User not found")
@@ -289,9 +289,9 @@ async def get_my_notifications(
 ):
     """Get notifications for current user"""
     notifications, total = await NotificationService.get_user_notifications(
-        db, current_user.id, skip, limit, include_read=not unread_only
+        db, current_user.user_id, skip, limit, include_read=not unread_only
     )
-    unread_count = await NotificationService.get_unread_count(db, current_user.id)
+    unread_count = await NotificationService.get_unread_count(db, current_user.user_id)
 
     return NotificationListOut(
         notifications=[
@@ -321,7 +321,7 @@ async def mark_notification_read(
 ):
     """Mark notification as read"""
     notification = await NotificationService.mark_as_read(
-        db, notification_id, current_user.id
+        db, notification_id, current_user.user_id
     )
     if not notification:
         raise HTTPException(status_code=404, detail="Notification not found")
@@ -335,7 +335,7 @@ async def mark_all_notifications_read(
     db: AsyncSession = Depends(get_db)
 ):
     """Mark all notifications as read"""
-    count = await NotificationService.mark_all_as_read(db, current_user.id)
+    count = await NotificationService.mark_all_as_read(db, current_user.user_id)
     return {"status": "success", "marked_count": count}
 
 
@@ -347,7 +347,7 @@ async def delete_notification(
 ):
     """Delete a notification"""
     success = await NotificationService.delete_notification(
-        db, notification_id, current_user.id
+        db, notification_id, current_user.user_id
     )
     if not success:
         raise HTTPException(status_code=404, detail="Notification not found")

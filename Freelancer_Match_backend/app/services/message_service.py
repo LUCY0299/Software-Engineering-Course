@@ -60,7 +60,7 @@ class ChatRoomService:
         if not chat_room:
             # Create new chat room
             result = await db.execute(
-                select(User).where(User.id == user_id)
+                select(User).where(User.user_id == user_id)
             )
             user = result.scalars().first()
             

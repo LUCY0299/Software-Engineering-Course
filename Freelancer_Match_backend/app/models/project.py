@@ -5,6 +5,7 @@ import enum
 import uuid
 from datetime import datetime
 from app.core.database import Base
+from app.models.skill import SkillTag
 
 class ProjectStatus(str, enum.Enum):
     recruiting = "招募中"
@@ -30,7 +31,7 @@ class Project(Base):
     work_type = Column(String(100))  # remote/onsite/hybrid
     location = Column(String(255))
     status = Column(Enum(ProjectStatus), default=ProjectStatus.recruiting)
-    required_skills = Column(TEXT)  # JSON string of skill IDs
+    required_skills = Column(TEXT)  # JSON string of skill names
     start_date = Column(DateTime)
     deadline = Column(DateTime)
     created_at = Column(DateTime, server_default=func.now())
@@ -47,11 +48,22 @@ class Project(Base):
         back_populates="project",
         cascade="all, delete-orphan"
     )
+    skill_requirements = relationship("ProjectSkillTag", back_populates="project")
     
     @property
     def proposal_count(self):
         """Return the count of proposals for this project"""
         return len(self.proposals) if self.proposals else 0
+
+class ProjectSkillTag(Base):
+    __tablename__ = "project_skill_tags"
+    
+    project_skill_tag_id = Column(CHAR(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    project_id = Column(CHAR(36), ForeignKey("projects.project_id", ondelete="CASCADE"), nullable=False)
+    tag_id = Column(CHAR(36), ForeignKey("skill_tags.tag_id", ondelete="CASCADE"), nullable=False)
+
+    project = relationship("Project", back_populates="skill_requirements")
+    tag = relationship("SkillTag")
 
 class Proposal(Base):
     __tablename__ = "proposals"
